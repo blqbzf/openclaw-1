@@ -202,6 +202,13 @@ body {
   font-weight: 700;
   color: #0f172a;
   outline: none;
+  padding: 16px 8px 10px;
+  position: relative;
+  z-index: 2;
+}
+.map-input:focus {
+  background: rgba(255,255,255,0.35);
+  box-shadow: inset 0 0 0 2px rgba(25,103,255,0.35);
 }
 .heat-label {
   position: absolute;
@@ -209,6 +216,45 @@ body {
   bottom: 4px;
   font-size: 10px;
   color: rgba(15, 23, 42, 0.58);
+  pointer-events: none;
+}
+.map-table-wrap {
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 768px) {
+  .page { padding: 10px; }
+  .header {
+    padding: 14px 12px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .header h1 { font-size: 18px; }
+  .header-right { width: 100%; }
+  .pill { font-size: 11px; padding: 7px 10px; }
+  .toolbar { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .main { grid-template-columns: 1fr; gap: 12px; }
+  .panel, .chart-card { padding: 12px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .approval-steps, .info-grid { grid-template-columns: 1fr; }
+  .workflow-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .workflow-actions, .status-box { width: 100%; }
+  .workflow-actions button, .actions button {
+    flex: 1 1 calc(50% - 8px);
+  }
+  #chart { height: 300px; }
+  #heatmap { height: 320px; }
+  .map-cell {
+    min-width: 72px;
+    height: 58px;
+  }
+  .map-input {
+    font-size: 16px;
+    padding: 14px 6px 8px;
+  }
 }
 .actions {
   display: flex;
@@ -699,6 +745,13 @@ function renderTable() {
       gearMaps[currentGear][row][col] = Number(e.target.value || 0);
       approvalState = 'editing';
       updateWorkflowState();
+      renderAll(false);
+    });
+    input.addEventListener('change', () => {
+      renderTable();
+      renderAll();
+    });
+    input.addEventListener('blur', () => {
       renderTable();
       renderAll();
     });
@@ -799,10 +852,16 @@ function renderHeatmap() {
   }, { responsive: true, displayModeBar: false });
 }
 
-function renderAll() {
+function renderAll(needTableRefresh = true) {
   analyzeMap();
   renderCurveChart();
   renderHeatmap();
+  if (needTableRefresh) {
+    const active = document.activeElement;
+    if (!active || !active.classList || !active.classList.contains('map-input')) {
+      renderTable();
+    }
+  }
 }
 
 function smoothMap() {
