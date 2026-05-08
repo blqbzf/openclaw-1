@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>云端标定系统 - Pedal MAP 三维标定</title>
+<style>
+:root {
+  --bg: #f3f6fb;
+  --panel: #ffffff;
+  --panel-soft: #f8fbff;
+  --border: #dbe4f0;
+  --primary: #1967ff;
+  --primary-deep: #0e4bcc;
+  --primary-soft: rgba(25,103,255,0.12);
+  --success: #12b76a;
+  --warning: #f79009;
+  --danger: #f04438;
+  --text: #1d2939;
+  --text-soft: #667085;
+  --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+.header {
+  background: linear-gradient(90deg, #0a3d91 0%, #1967ff 100%);
+  color: #fff;
+  padding: 18px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.header-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.88;
+}
+.header-right {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pill {
+  background: rgba(255,255,255,0.15);
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.page {
+  padding: 18px;
+}
+.toolbar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(150px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.metric {
+  padding: 16px 18px;
+}
+.metric .label {
+  color: var(--text-soft);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.metric .value {
+  font-size: 24px;
+  font-weight: 700;
+}
+.metric .desc {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.main {
+  display: grid;
+  grid-template-columns: 480px 1fr;
+  gap: 18px;
+}
+.panel {
+  padding: 18px;
+}
+.panel-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.panel-title h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.badge {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field label {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.field input,
+.field select,
+.field textarea {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  background: #fff;
+  outline: none;
+}
+.field textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(25,103,255,0.12);
+}
+.section-title {
+  margin: 18px 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #344054;
+}
+.map-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.map-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 620px;
+}
+.map-table th,
+.map-table td {
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  padding: 0;
+  position: relative;
+}
+.map-table th {
+  background: #eef4ff;
+  color: #344054;
+  font-size: 12px;
+  padding: 10px 6px;
+}
+.map-table .axis-head {
+  background: #dbeafe;
+  font-weight: 700;
+}
+.map-table .row-head {
+  background: #f8fafc;
+  font-weight: 700;
+  width: 88px;
+  font-size: 12px;
+  color: #475467;
+}
+.map-cell {
+  min-width: 88px;
+  height: 64px;
+}
+.map-input {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  outline: none;
+}
+.heat-label {
+  position: absolute;
+  left: 6px;
+  bottom: 4px;
+  font-size: 10px;
+  color: rgba(15, 23, 42, 0.58);
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+button {
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-secondary { background: #edf3ff; color: var(--primary); }
+.btn-success { background: #e8fbf1; color: var(--success); }
+.btn-warning { background: #fff4e5; color: #b54708; }
+.flow-panel {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--panel-soft);
+  border: 1px solid #d9e8ff;
+}
+.flow-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  font-size: 13px;
+  border-bottom: 1px dashed #dbe4f0;
+}
+.flow-row:last-child { border-bottom: none; }
+.approval-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.step {
+  padding: 12px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #fff;
+  font-size: 12px;
+}
+.step.active {
+  border-color: #9cc2ff;
+  background: #eef5ff;
+}
+.step.done {
+  border-color: #abefc6;
+  background: #ecfdf3;
+}
+.step-title {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.right-panel {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 16px;
+}
+.workflow-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.workflow-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.status-box {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.status-tag {
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.status-draft { background: #eef4ff; color: var(--primary); }
+.status-review { background: #fff4e5; color: #b54708; }
+.status-release { background: #e8fbf1; color: #067647; }
+.chart-card {
+  padding: 18px;
+}
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+.chart-head h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.chart-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.legend {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.legend span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.legend .base::before { background: #98a2b3; }
+.legend .current::before { background: #1967ff; }
+#chart {
+  height: 360px;
+}
+#heatmap {
+  height: 340px;
+}
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.info-card {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fbfdff;
+}
+.info-card h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.info-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text-soft);
+}
+.version-list {
+  display: grid;
+  gap: 10px;
+}
+.version-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+.version-item strong {
+  display: block;
+  font-size: 14px;
+}
+.version-item span {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.version-item .state {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: var(--primary);
+}
+@media (max-width: 1280px) {
+  .main { grid-template-columns: 1fr; }
+  .toolbar { grid-template-columns: repeat(2, minmax(150px, 1fr)); }
+  .info-grid, .approval-steps { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>新能源汽车云端标定系统</h1>
+      <div class="header-sub">Pedal MAP 三维标定 / 多挡位切换 / 挡位速比联动 / 云端版本发布与审批流程</div>
+    </div>
+    <div class="header-right">
+      <div class="pill">项目：A12 平台 SUV</div>
+      <div class="pill">控制器：VCU-Drive-01</div>
+      <div class="pill" id="topStatus">审批中</div>
+    </div>
+  </div>
+
+  <div class="page">
+    <div class="toolbar">
+      <div class="card metric">
+        <div class="label">当前标定对象</div>
+        <div class="value">Pedal MAP</div>
+        <div class="desc">踏板开度 × 车速 × 扭矩（三维）+ 挡位速比联动</div>
+      </div>
+      <div class="card metric">
+        <div class="label">工作版本</div>
+        <div class="value" id="versionValue">V2.3.18</div>
+        <div class="desc">支持保存 / 发布 / 回滚</div>
+      </div>
+      <div class="card metric">
+        <div class="label">审批状态</div>
+        <div class="value" id="approvalValue">待经理审批</div>
+        <div class="desc">云端流程联动展示</div>
+      </div>
+      <div class="card metric">
+        <div class="label">风险等级</div>
+        <div class="value" id="riskLevel">低风险</div>
+        <div class="desc">根据 MAP 变化自动评估</div>
+      </div>
+      <div class="card metric">
+        <div class="label">阀点影响</div>
+        <div class="value" id="gateValue">正常</div>
+        <div class="desc">量产阀点影响实时提示</div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="card panel">
+        <div class="panel-title">
+          <h2>三维标定数据框</h2>
+          <span class="badge">多挡位实时联动</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>车型平台</label>
+            <select>
+              <option>A12 平台 SUV</option>
+              <option>B08 平台轿车</option>
+              <option>E31 平台 MPV</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>控制器</label>
+            <select>
+              <option>VCU-Drive-01</option>
+              <option>MCU-Front-02</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>驾驶模式</label>
+            <select id="driveMode">
+              <option value="eco">ECO</option>
+              <option value="normal" selected>NORMAL</option>
+              <option value="sport">SPORT</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>挡位选择</label>
+            <select id="gearSelect">
+              <option value="D1">D1 挡</option>
+              <option value="D2">D2 挡</option>
+              <option value="D3">D3 挡</option>
+              <option value="D4">D4 挡</option>
+              <option value="D5">D5 挡</option>
+              <option value="D6">D6 挡</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>版本标签</label>
+            <input id="versionTag" type="text" value="PedalMap_RC_2026_05">
+          </div>
+        </div>
+
+        <div class="flow-panel" style="margin-top:16px;">
+          <div class="flow-row"><span>当前挡位速比</span><strong id="gearRatioValue">3.80</strong></div>
+          <div class="flow-row"><span>挡位特性</span><strong id="gearFeature">起步加速挡，扭矩放大明显</strong></div>
+          <div class="flow-row"><span>当前切片</span><strong id="currentSlice">D1 挡 / 30 km/h 截面</strong></div>
+        </div>
+
+        <div class="section-title">Pedal MAP 数据表（纵轴：踏板开度，横轴：车速，数值：目标扭矩）</div>
+        <div class="map-table-wrap">
+          <table class="map-table" id="mapTable"></table>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" id="applyBtn">应用标定</button>
+          <button class="btn-secondary" id="resetBtn">恢复基线</button>
+          <button class="btn-success" id="smoothBtn">一键平滑</button>
+          <button class="btn-warning" id="saveVersionBtn">保存版本</button>
+        </div>
+
+        <div class="flow-panel">
+          <div class="section-title" style="margin-top:0;">云端标定流程</div>
+          <div class="flow-row"><span>当前工作流</span><strong id="workflowState">已保存，待提交审批</strong></div>
+          <div class="flow-row"><span>最近操作人</span><strong id="operatorName">张工 / 标定工程师</strong></div>
+          <div class="flow-row"><span>发布时间窗</span><strong>2026-05-08 20:00 ~ 22:00</strong></div>
+          <div class="flow-row"><span>回滚基线</span><strong id="rollbackVersion">V2.3.15 Stable</strong></div>
+          <div class="approval-steps">
+            <div class="step done" id="step1">
+              <div class="step-title">1. 草稿保存</div>
+              <div>本地修改已同步云端草稿</div>
+            </div>
+            <div class="step active" id="step2">
+              <div class="step-title">2. 提交审批</div>
+              <div>等待主管确认标定风险</div>
+            </div>
+            <div class="step" id="step3">
+              <div class="step-title">3. 发布量产</div>
+              <div>审批通过后可发版</div>
+            </div>
+            <div class="step" id="step4">
+              <div class="step-title">4. 快速回滚</div>
+              <div>异常时恢复稳定版本</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-panel">
+        <div class="card panel workflow-bar">
+          <div class="status-box">
+            <div class="status-tag status-draft" id="draftTag">草稿已保存</div>
+            <div class="status-tag status-review" id="reviewTag">审批中</div>
+            <div class="status-tag status-release" id="releaseTag">可发布</div>
+          </div>
+          <div class="workflow-actions">
+            <button class="btn-secondary" id="submitBtn">提交审批</button>
+            <button class="btn-primary" id="publishBtn">发布</button>
+            <button class="btn-warning" id="rollbackBtn">回滚</button>
+          </div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-head">
+            <div>
+              <h3>标定后 MAP 曲线</h3>
+              <div class="chart-sub">提取当前挡位下 30km/h 车速切片，实时显示踏板开度与扭矩曲线</div>
+            </div>
+            <div class="legend">
+              <span class="base">基线曲线</span>
+              <span class="current">当前曲线</span>
+            </div>
+          </div>
+          <div id="chart"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-head">
+            <div>
+              <h3>Pedal MAP 三维曲面图</h3>
+              <div class="chart-sub">X轴=车速，Y轴=踏板开度，Z轴=目标扭矩；不同挡位按速比联动显示</div>
+            </div>
+          </div>
+          <div id="heatmap"></div>
+        </div>
+
+        <div class="info-grid">
+          <div class="card info-card">
+            <h4>标定建议</h4>
+            <p id="adviceText">当前 MAP 梯度较平滑，适合作为量产校准基础版本。</p>
+          </div>
+          <div class="card info-card">
+            <h4>项目风险</h4>
+            <p id="riskText">未发现显著阀点风险，建议补充低速跟车和急加速切换验证。</p>
+          </div>
+          <div class="card info-card">
+            <h4>版本仓库</h4>
+            <div class="version-list">
+              <div class="version-item">
+                <div>
+                  <strong>V2.3.18 Draft</strong>
+                  <span>当前编辑版本 / 2026-05-08 18:55</span>
+                </div>
+                <div class="state">编辑中</div>
+              </div>
+              <div class="version-item">
+                <div>
+                  <strong>V2.3.15 Stable</strong>
+                  <span>最近量产基线 / 可快速回滚</span>
+                </div>
+                <div class="state">稳定版</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const pedalAxis = [0, 10, 20, 30, 40, 50, 60, 80, 100];
+const speedAxis = [0, 10, 20, 30, 50, 80];
+const gearRatios = {
+  D1: { ratio: 3.80, feature: '起步加速挡，扭矩放大明显', factor: 1.18 },
+  D2: { ratio: 2.60, feature: '低速过渡挡，兼顾平顺与响应', factor: 1.08 },
+  D3: { ratio: 1.82, feature: '城市工况挡，主用标定区', factor: 1.00 },
+  D4: { ratio: 1.36, feature: '中速巡航挡，强调平顺', factor: 0.92 },
+  D5: { ratio: 1.08, feature: '高速经济挡，限制高扭矩突增', factor: 0.85 },
+  D6: { ratio: 0.82, feature: '高速巡航挡，偏节能', factor: 0.78 }
+};
+const baseMap = [
+  [0, 0, 0, 0, 0, 0],
+  [18, 16, 14, 12, 10, 8],
+  [42, 40, 37, 34, 30, 24],
+  [72, 68, 64, 60, 54, 46],
+  [110, 106, 100, 95, 86, 76],
+  [148, 142, 136, 128, 118, 106],
+  [188, 182, 174, 166, 154, 138],
+  [245, 238, 228, 216, 198, 176],
+  [310, 302, 290, 276, 252, 224]
+];
+let gearMaps = {};
+let currentGear = 'D1';
+let versionCounter = 18;
+let approvalState = 'saved';
+
+function modeFactor(mode) {
+  if (mode === 'eco') return 0.88;
+  if (mode === 'sport') return 1.12;
+  return 1;
+}
+
+function clone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function buildGearMaps() {
+  const mode = document.getElementById('driveMode').value;
+  const modeMul = modeFactor(mode);
+  Object.keys(gearRatios).forEach(gear => {
+    const gearMul = gearRatios[gear].factor;
+    gearMaps[gear] = baseMap.map(row => row.map(v => Math.round(v * modeMul * gearMul)));
+  });
+}
+
+function getCurrentMap() {
+  return gearMaps[currentGear];
+}
+
+function resetMapByMode() {
+  buildGearMaps();
+  renderTable();
+  renderAll();
+}
+
+function getHeatColor(value, min, max) {
+  const ratio = max === min ? 0 : (value - min) / (max - min);
+  const hue = 210 - ratio * 170;
+  const light = 96 - ratio * 28;
+  return `hsl(${hue}, 85%, ${light}%)`;
+}
+
+function renderTable() {
+  const table = document.getElementById('mapTable');
+  const mapData = getCurrentMap();
+  const flat = mapData.flat();
+  const min = Math.min(...flat);
+  const max = Math.max(...flat);
+
+  let html = '<thead><tr><th class="axis-head">Pedal\\Speed</th>';
+  speedAxis.forEach(v => html += `<th>${v} km/h</th>`);
+  html += '</tr></thead><tbody>';
+
+  pedalAxis.forEach((pedal, rowIdx) => {
+    html += `<tr><th class="row-head">${pedal}%</th>`;
+    speedAxis.forEach((speed, colIdx) => {
+      const val = mapData[rowIdx][colIdx];
+      html += `
+        <td class="map-cell" style="background:${getHeatColor(val, min, max)};">
+          <input class="map-input" type="number" data-row="${rowIdx}" data-col="${colIdx}" value="${val}">
+          <span class="heat-label">Nm</span>
+        </td>`;
+    });
+    html += '</tr>';
+  });
+
+  html += '</tbody>';
+  table.innerHTML = html;
+
+  document.querySelectorAll('.map-input').forEach(input => {
+    input.addEventListener('input', e => {
+      const row = Number(e.target.dataset.row);
+      const col = Number(e.target.dataset.col);
+      gearMaps[currentGear][row][col] = Number(e.target.value || 0);
+      approvalState = 'editing';
+      updateWorkflowState();
+      renderTable();
+      renderAll();
+    });
+  });
+}
+
+function getCurveAtSpeed(targetSpeed = 30) {
+  const col = speedAxis.indexOf(targetSpeed);
+  return getCurrentMap().map(row => row[col]);
+}
+
+function analyzeMap() {
+  const mapData = getCurrentMap();
+  const flat = mapData.flat();
+  const maxVal = Math.max(...flat);
+  const lowSpeedJump = mapData[3][0] - mapData[2][0];
+  const highLoadGain = mapData[8][0] - mapData[7][0];
+  let risk = '低风险';
+  let gate = '正常';
+  let advice = '当前 MAP 梯度较平滑，适合作为量产校准基础版本。';
+  let riskText = '未发现显著阀点风险，建议补充低速跟车和急加速切换验证。';
+
+  if (lowSpeedJump > 38) {
+    risk = '中风险';
+    gate = '起步阀点敏感';
+    advice = '建议降低低速低开度区域扭矩增幅，避免驾驶员轻踩时前段窜车。';
+    riskText = '0~20km/h 区域响应偏激进，可能影响舒适性阀点。';
+  }
+  if (maxVal > 340 || highLoadGain > 72) {
+    risk = '高风险';
+    gate = '动力阀点风险';
+    advice = '建议压缩高踏板区输出，重新核对电机峰值扭矩与热管理边界。';
+    riskText = '高扭矩区可能触发整车性能/保护阀点，发布前必须完成专项审批。';
+  }
+
+  document.getElementById('riskLevel').textContent = risk;
+  document.getElementById('gateValue').textContent = gate;
+  document.getElementById('adviceText').textContent = advice;
+  document.getElementById('riskText').textContent = riskText;
+}
+
+function renderCurveChart() {
+  const currentCurve = getCurveAtSpeed(30);
+  const baseCurve = baseMap.map(row => row[3]);
+  Plotly.newPlot('chart', [
+    {
+      x: pedalAxis,
+      y: baseCurve,
+      mode: 'lines+markers',
+      name: '基线曲线',
+      line: { color: '#98A2B3', width: 3, dash: 'dash' }
+    },
+    {
+      x: pedalAxis,
+      y: currentCurve,
+      mode: 'lines+markers',
+      name: '当前曲线',
+      line: { color: '#1967FF', width: 4, shape: 'spline', smoothing: 0.7 },
+      marker: { size: 8, color: '#1967FF' }
+    }
+  ], {
+    margin: { l: 55, r: 20, t: 20, b: 45 },
+    paper_bgcolor: '#fff',
+    plot_bgcolor: '#fff',
+    xaxis: { title: '踏板开度 (%)', gridcolor: '#E4E7EC' },
+    yaxis: { title: '目标扭矩 (Nm)', gridcolor: '#E4E7EC' },
+    hovermode: 'x unified'
+  }, { responsive: true, displayModeBar: false });
+}
+
+function renderHeatmap() {
+  const mapData = getCurrentMap();
+  Plotly.newPlot('heatmap', [{
+    z: mapData,
+    x: speedAxis,
+    y: pedalAxis,
+    type: 'surface',
+    colorscale: [
+      [0, '#eef4ff'],
+      [0.25, '#bfd6ff'],
+      [0.5, '#73a7ff'],
+      [0.75, '#2f76ff'],
+      [1, '#0a46c7']
+    ],
+    contours: {
+      z: { show: true, usecolormap: true, highlightcolor: '#1f2937', project: { z: true } }
+    },
+    colorbar: { title: 'Nm' }
+  }], {
+    margin: { l: 0, r: 0, t: 10, b: 0 },
+    paper_bgcolor: '#fff',
+    scene: {
+      xaxis: { title: '车速 (km/h)' },
+      yaxis: { title: '踏板开度 (%)' },
+      zaxis: { title: '目标扭矩 (Nm)' },
+      camera: { eye: { x: 1.4, y: 1.3, z: 0.9 } }
+    }
+  }, { responsive: true, displayModeBar: false });
+}
+
+function renderAll() {
+  analyzeMap();
+  renderCurveChart();
+  renderHeatmap();
+}
+
+function smoothMap() {
+  const mapData = getCurrentMap();
+  const newMap = mapData.map(row => row.slice());
+  for (let i = 1; i < mapData.length - 1; i++) {
+    for (let j = 1; j < mapData[i].length - 1; j++) {
+      newMap[i][j] = Math.round((
+        mapData[i][j] + mapData[i - 1][j] + mapData[i + 1][j] + mapData[i][j - 1] + mapData[i][j + 1]
+      ) / 5);
+    }
+  }
+  gearMaps[currentGear] = newMap;
+  approvalState = 'editing';
+  updateWorkflowState();
+  renderTable();
+  renderAll();
+}
+
+function updateWorkflowState() {
+  const workflowState = document.getElementById('workflowState');
+  const approvalValue = document.getElementById('approvalValue');
+  const topStatus = document.getElementById('topStatus');
+
+  if (approvalState === 'editing') {
+    workflowState.textContent = '参数已修改，待保存版本';
+    approvalValue.textContent = '草稿编辑中';
+    topStatus.textContent = '编辑中';
+  } else if (approvalState === 'saved') {
+    workflowState.textContent = '已保存，待提交审批';
+    approvalValue.textContent = '待提交审批';
+    topStatus.textContent = '待审批';
+  } else if (approvalState === 'review') {
+    workflowState.textContent = '审批流已发起，等待主管确认';
+    approvalValue.textContent = '待经理审批';
+    topStatus.textContent = '审批中';
+  } else if (approvalState === 'released') {
+    workflowState.textContent = '版本已发布到云端标定库';
+    approvalValue.textContent = '已发布';
+    topStatus.textContent = '已发布';
+  } else if (approvalState === 'rollback') {
+    workflowState.textContent = '已回滚到稳定版本 V2.3.15';
+    approvalValue.textContent = '已回滚';
+    topStatus.textContent = '已回滚';
+  }
+}
+
+function setStepState(current) {
+  ['step1','step2','step3','step4'].forEach(id => {
+    document.getElementById(id).className = 'step';
+  });
+  if (current === 'saved') {
+    document.getElementById('step1').classList.add('done');
+    document.getElementById('step2').classList.add('active');
+  } else if (current === 'review') {
+    document.getElementById('step1').classList.add('done');
+    document.getElementById('step2').classList.add('done');
+    document.getElementById('step3').classList.add('active');
+  } else if (current === 'released') {
+    document.getElementById('step1').classList.add('done');
+    document.getElementById('step2').classList.add('done');
+    document.getElementById('step3').classList.add('done');
+    document.getElementById('step4').classList.add('active');
+  } else if (current === 'rollback') {
+    document.getElementById('step4').classList.add('done');
+  }
+}
+
+document.getElementById('driveMode').addEventListener('change', resetMapByMode);
+document.getElementById('gearSelect').addEventListener('change', e => {
+  currentGear = e.target.value;
+  const cfg = gearRatios[currentGear];
+  document.getElementById('gearRatioValue').textContent = cfg.ratio.toFixed(2);
+  document.getElementById('gearFeature').textContent = cfg.feature;
+  document.getElementById('currentSlice').textContent = `${currentGear} 挡 / 30 km/h 截面`;
+  renderTable();
+  renderAll();
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  approvalState = 'editing';
+  resetMapByMode();
+});
+document.getElementById('smoothBtn').addEventListener('click', smoothMap);
+document.getElementById('applyBtn').addEventListener('click', () => {
+  renderAll();
+  alert('二维标定 MAP 已应用，右侧曲线与热力图已同步更新。');
+});
+document.getElementById('saveVersionBtn').addEventListener('click', () => {
+  versionCounter += 1;
+  const version = `V2.3.${versionCounter}`;
+  document.getElementById('versionValue').textContent = version;
+  document.getElementById('workflowState').textContent = '新版本已保存，可提交审批';
+  approvalState = 'saved';
+  setStepState('saved');
+  updateWorkflowState();
+  alert(`版本 ${version} 已保存到云端草稿库。`);
+});
+document.getElementById('submitBtn').addEventListener('click', () => {
+  approvalState = 'review';
+  setStepState('review');
+  updateWorkflowState();
+  document.getElementById('operatorName').textContent = '李经理 / 审批负责人';
+  alert('已提交审批，等待主管确认。');
+});
+document.getElementById('publishBtn').addEventListener('click', () => {
+  approvalState = 'released';
+  setStepState('released');
+  updateWorkflowState();
+  document.getElementById('draftTag').textContent = '草稿已归档';
+  document.getElementById('reviewTag').textContent = '审批通过';
+  document.getElementById('releaseTag').textContent = '已发布';
+  alert('当前标定版本已发布到云端标定系统。');
+});
+document.getElementById('rollbackBtn').addEventListener('click', () => {
+  approvalState = 'rollback';
+  buildGearMaps();
+  document.getElementById('versionValue').textContent = 'V2.3.15';
+  document.getElementById('rollbackVersion').textContent = 'V2.3.15 Stable';
+  setStepState('rollback');
+  updateWorkflowState();
+  renderTable();
+  renderAll();
+  alert('已回滚到稳定版本 V2.3.15。');
+});
+
+buildGearMaps();
+const initCfg = gearRatios[currentGear];
+document.getElementById('gearRatioValue').textContent = initCfg.ratio.toFixed(2);
+document.getElementById('gearFeature').textContent = initCfg.feature;
+document.getElementById('currentSlice').textContent = `${currentGear} 挡 / 30 km/h 截面`;
+renderTable();
+setStepState('saved');
+updateWorkflowState();
+renderAll();
+</script>
+</body>
+</html>
